@@ -1,0 +1,32 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Eye, GitCompareArrows, LoaderCircle, RotateCcw } from 'lucide-react';
+import { portfolioApi } from '../../services/portfolioApi';
+import { useAdmin } from '../AdminContext';
+import ContentComparison from '../components/ContentComparison';
+
+export default function HistoryPage() {
+  const { notify, refreshDraft, snapshot } = useAdmin();
+  const [data, setData] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [comparison, setComparison] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const refresh = async () => { setLoading(true); try { setData(await portfolioApi.listVersions()); } catch (error) { notify(error.message, 'error'); } finally { setLoading(false); } };
+  useEffect(() => { refresh(); }, [snapshot?.updatedAt, snapshot?.version]);
+  const compare = async (version) => { try { const result = await portfolioApi.compareVersion(version); setComparison(result); } catch (error) { notify(error.message, 'error'); } };
+  const rollback = async () => {
+    setBusy(true);
+    try { const result = await portfolioApi.rollback(confirm.version); notify(`Rollback published as version ${result.publishedSnapshot.version}.`); setConfirm(null); setSelected(null); setComparison(null); await refreshDraft(); await refresh(); }
+    catch (error) { notify(error.message, 'error'); }
+    finally { setBusy(false); }
+  };
+  return <div className="space-y-6">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-mono uppercase tracking-[.2em] text-burnt">Release management</p><h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">Version history</h2><p className="mt-1 text-sm text-cream/55">Published snapshots are read-only. Rollback publishes a new version.</p></div><Link to="/admin/publishing" className="text-sm text-burnt hover:underline">Back to publishing</Link></div>
+    <section className="overflow-hidden rounded-2xl border border-cream/10 bg-chocolate-900/65"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-chocolate-950/70 text-xs uppercase tracking-wide text-cream/45"><tr><th className="px-4 py-3">Version</th><th className="px-4 py-3">Published</th><th className="px-4 py-3">Change note</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr></thead><tbody className="divide-y divide-cream/5">{(data?.versions || []).map((version) => <tr key={version.id}><td className="px-4 py-4 font-bold">v{version.version}</td><td className="px-4 py-4 text-xs text-cream/55">{version.publishedAt ? new Date(version.publishedAt).toLocaleString() : '—'}</td><td className="max-w-xs px-4 py-4 text-xs text-cream/60">{version.changeNote || 'No change note'}</td><td className="px-4 py-4"><span className={'rounded-full px-2.5 py-1 text-[11px] font-bold ' + (version.status === 'published' ? 'bg-emerald-300/10 text-emerald-100' : 'bg-cream/10 text-cream/60')}>{version.status}</span></td><td className="px-4 py-4"><div className="flex flex-wrap gap-2"><button onClick={() => portfolioApi.getVersion(version.version).then((result) => setSelected(result.snapshot)).catch((error) => notify(error.message, 'error'))} className="inline-flex items-center gap-1 rounded-lg border border-cream/10 px-2.5 py-1.5 text-xs"><Eye className="h-3.5 w-3.5"/>Details</button><Link to={`/admin/preview?version=${version.version}`} className="inline-flex items-center gap-1 rounded-lg border border-cream/10 px-2.5 py-1.5 text-xs"><Eye className="h-3.5 w-3.5"/>Preview</Link><button onClick={() => compare(version.version)} className="inline-flex items-center gap-1 rounded-lg border border-cream/10 px-2.5 py-1.5 text-xs"><GitCompareArrows className="h-3.5 w-3.5"/>Compare</button><button onClick={() => setConfirm(version)} className="inline-flex items-center gap-1 rounded-lg border border-burnt/30 px-2.5 py-1.5 text-xs text-burnt"><RotateCcw className="h-3.5 w-3.5"/>Rollback</button></div></td></tr>)}</tbody></table></div>{loading && <div className="flex items-center gap-2 p-5 text-sm text-cream/50"><LoaderCircle className="h-4 w-4 animate-spin"/>Loading versions…</div>}{!loading && !data?.versions?.length && <p className="p-5 text-sm text-cream/50">No published versions yet.</p>}</section>
+    {selected && <section className="rounded-2xl border border-cream/10 bg-chocolate-900/65 p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">Version {selected.version} details</h3><p className="mt-1 text-xs text-cream/50">{selected.status} · {selected.publishedAt ? new Date(selected.publishedAt).toLocaleString() : 'Date unavailable'} · {selected.changeNote || 'No change note'}</p></div><button onClick={() => setSelected(null)} className="text-xs text-cream/50">Close</button></div><p className="mt-3 text-xs text-cream/45">Snapshot content is read-only. Use Preview to render this version with the public components.</p></section>}
+    {comparison && <ContentComparison previous={comparison.previousSnapshot} current={comparison.currentDraft} previousTitle={`Selected published version ${comparison.version}`} currentTitle="Current draft" onClose={() => setComparison(null)} />}
+    {confirm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"><section role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-cream/10 bg-chocolate-900 p-5 shadow-2xl"><h3 className="text-lg font-extrabold">Rollback to version {confirm.version}?</h3><p className="mt-3 text-sm leading-relaxed text-cream/65">Version {confirm.version} will be copied into a new publication as version {(data?.currentVersion || 0) + 1}. Current version {data?.currentVersion || 'none'} and all history will be preserved. The restored content will become public.</p><div className="mt-5 flex justify-end gap-2"><button disabled={busy} onClick={() => setConfirm(null)} className="min-h-10 rounded-lg border border-cream/15 px-4 text-sm">Cancel</button><button disabled={busy} onClick={rollback} className="min-h-10 rounded-lg bg-burnt px-4 text-sm font-bold disabled:opacity-50">{busy ? 'Publishing…' : `Publish version ${(data?.currentVersion || 0) + 1}`}</button></div></section></div>}
+  </div>;
+}

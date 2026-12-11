@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+  
+  body {
+    background-color: #1A100D;
+    color: #F8F4E7;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #1A100D;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #4E342E;
+    border-radius: 5px;
+    border: 2px solid #1A100D;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #CC5500;
+  }
+}
+
+/* Developer Grid Patterns */
+.bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(248, 244, 231, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 244, 231, 0.035) 1px, transparent 1px);
+}
+
+.bg-grid-pattern-cream {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(78, 52, 46, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(78, 52, 46, 0.07) 1px, transparent 1px);
+}
+
+/* Glassmorphism utilities */
+.glass-dark {
+  background: rgba(35, 22, 18, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(248, 244, 231, 0.08);
+}
+
+.glass-card {
+  background: rgba(78, 52, 46, 0.25);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(248, 244, 231, 0.08);
+}
+
+.glass-cream {
+  background: rgba(248, 244, 231, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(78, 52, 46, 0.12);
+}
+
+/* Monogram Glow */
+.glow-burnt {
+  box-shadow: 0 0 35px -5px rgba(204, 85, 0, 0.35);
+}
+
+.text-gradient-burnt {
+  background: linear-gradient(135deg, #CC5500 0%, #FF8533 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
